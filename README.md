@@ -19,6 +19,23 @@ brew install whereisdw/tap/lidnight
 - Website & direct DMG: https://lidnight.app/en/?from=brew
 - Pro pricing & 3-Mac pack: https://lidnight.app/en/buy/?from=brew
 
+## What Lidnight Handles Overnight (v1.11.90)
+
+1. **Closed-lid runs on battery** (10-min auto-sleep, 10% battery cutoff, 42°C/45°C heat guard):
+
+![Lidnight v1.11.90 closed-lid awake menu bar and Power & protection settings](./assets/card-1-lid-closed.png)
+
+2. **Approval waits & encrypted mobile browser `/remote/`** (destructive commands stay Mac-only):
+
+![Lidnight v1.11.90 menu bar approval card and encrypted mobile /remote/ screen](./assets/card-2-approval-remote.png)
+
+3. **Opt-in limit-reset auto-resume & Claude Code temporary error auto-retry**:
+
+![Lidnight v1.11.90 Settings AI setup Behavior panel for limit-reset resume and service error retry](./assets/card-3-limit-resume-retry.png)
+
+- Website: [lidnight.app](https://lidnight.app/en/?from=brew)
+- Install: `brew install --cask whereisdw/tap/lidnight`
+
 ---
 
 ## Casks in this tap
