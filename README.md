@@ -1,10 +1,10 @@
 # Dawon Labs Homebrew tap
 
+Close your MacBook lid while Claude Code or Codex is working, and macOS puts the machine to sleep mid-turn. `caffeinate` stops idle sleep, not lid-closed sleep, and manual `pmset disablesleep 1` leaves your Mac awake in a bag if you forget to reset it. **Lidnight** (Apple Silicon, macOS 13+) keeps it awake only while agents work, then lets it sleep automatically.
+
 ```bash
 brew install whereisdw/tap/lidnight
 ```
-
-**Lidnight** keeps your Apple Silicon MacBook (macOS 13+) awake while AI coding agents work, even with the lid closed on battery, and lets it sleep when the work finishes.
 
 ### Catches the three moments overnight runs stop
 
