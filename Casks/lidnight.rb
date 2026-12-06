@@ -2,8 +2,8 @@
 # frozen_string_literal: true
 
 cask "lidnight" do
-  version "1.11.87"
-  sha256 "1c05dbe455255da554a3e977d7e020f016e76e2383ef6d199ae340215089a512"
+  version "1.11.89"
+  sha256 "6745ab04fb21429eada2b02eba83498be3d3f706202ec20f963158342aa646ac"
 
   url "https://lidnight.app/download/Lidnight-#{version}.dmg"
   name "Lidnight"
@@ -39,6 +39,10 @@ cask "lidnight" do
 
   zap trash: [
     "~/.lidnight",
+    "~/.local/bin/lidnight",
+    "~/Library/Application Support/Lidnight",
+    "~/Library/Caches/app.lidnight.Lidnight",
+    "~/Library/HTTPStorages/app.lidnight.Lidnight",
     "~/Library/Preferences/app.lidnight.Lidnight.plist",
   ]
 end
