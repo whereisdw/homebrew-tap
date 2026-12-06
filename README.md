@@ -10,7 +10,7 @@ brew install whereisdw/tap/lidnight
 
 - **Closing the lid (even on battery):** stays awake while Claude Code, Codex, Kiro, Gemini CLI, or Antigravity run, sleeps 10 minutes after tasks finish, and cuts off at 10% battery or 45 °C (42 °C warning).
 - **Approval waits:** flags every waiting session in the menu bar and lets you approve or reply from your phone over AES-GCM (`/remote/`, Pro; `rm -rf`, `git push`, and `sudo` stay Mac-only).
-- **Limit stops and temporary service errors (Pro, opt-in):** continues stopped Claude Code or Codex sessions once per 5-hour or weekly limit reset (logged to `ResumeLedger`, with a Mac and phone alert if sending fails), and retries temporary Claude Code server or overload errors up to 3 times (1 / 5 / 15 min) over the session socket.
+- **Limit stops and temporary service errors (Pro, opt-in):** continues stopped Claude Code or Codex sessions once per 5-hour or weekly limit reset (with a Mac and phone alert if sending fails), and retries temporary Claude Code server or overload errors up to 3 times (1 / 5 / 15 min) over the session socket.
 
 **Also in the same menu bar app:** live session status, 5-hour/weekly usage limits, a wake-up recap, and Mac CPU, memory, battery temperature, network, and temperature-based SMC fan control.
 
