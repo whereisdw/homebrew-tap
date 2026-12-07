@@ -2,8 +2,8 @@
 # frozen_string_literal: true
 
 cask "lidnight" do
-  version "1.11.91"
-  sha256 "4401ddfcf995f1067432e3f3083dc93b5a8dc5cbaad8632cff5b80efab705f02"
+  version "1.11.92"
+  sha256 "8096f59217156744b3f3486c27888fe9c61f15b0f14a3e7a9c6ffef7f9a0637d"
 
   url "https://lidnight.app/download/Lidnight-#{version}.dmg"
   name "Lidnight"
@@ -22,6 +22,81 @@ cask "lidnight" do
   depends_on macos: :ventura
 
   app "Lidnight.app"
+
+  # FM-68: Homebrew runs `uninstall` during both `brew uninstall` and `brew upgrade`.
+  # Snapshot an already-installed privileged helper into Homebrew's per-operation private
+  # 0700 `{{temp}}` directory before `uninstall` removes it.
+  # - Plain `brew uninstall`: `uninstall` restores `pmset` and deletes helper/sudoers/plist,
+  #   `postflight_steps` does NOT run, and Homebrew deletes `{{temp}}`.
+  # - `brew upgrade` / `brew reinstall`: Homebrew shares `{{temp}}` into `postflight_steps`,
+  #   which restores the helper in the same `sudo` session after `visudo -cf` validation.
+  # - Fresh `brew install`: `{{temp}}` is empty, so all guarded `postflight_steps` are skipped.
+  # Canonical Homebrew Cask stanza order (`rubocops/cask/constants/stanza.rb`):
+  # `postflight_steps` -> `uninstall_preflight_steps` -> `uninstall` -> `zap`.
+  # Atomic all-or-nothing guard: restore ONLY when both `lidnight-power` and `sudoers.lidnight`
+  # exist in `{{temp}}` AND `visudo -cf` passes first (prevents half-restored state on hardened
+  # 0750 `/etc/sudoers.d` Macs; first upgrade from <=1.11.91 falls back to app AP-f 1-click notice).
+  # Requires Homebrew 7.0+ (Homebrew/brew#24295 cross-phase `{{temp}}`).
+  postflight_steps do
+    if_path_exists "lidnight-power", base: :temp do
+      if_path_exists "sudoers.lidnight", base: :temp do
+        run "/usr/sbin/visudo",
+            args: ["-cf", "{{temp}}/sudoers.lidnight"],
+            sudo: true
+        run "/usr/bin/install",
+            args: ["-d", "-o", "root", "-g", "wheel", "-m", "755", "/Library/PrivilegedHelperTools"],
+            sudo: true
+        run "/usr/bin/install",
+            args: [
+              "-o", "root", "-g", "wheel", "-m", "755",
+              "{{temp}}/lidnight-power", "/Library/PrivilegedHelperTools/lidnight-power"
+            ],
+            sudo: true
+        if_path_exists "lidnight-smc", base: :temp do
+          run "/usr/bin/install",
+              args: [
+                "-o", "root", "-g", "wheel", "-m", "755",
+                "{{temp}}/lidnight-smc", "/Library/PrivilegedHelperTools/lidnight-smc"
+              ],
+              sudo: true
+        end
+        if_path_exists "app.lidnight.reset-sleep.plist", base: :temp do
+          run "/usr/bin/install",
+              args: [
+                "-o", "root", "-g", "wheel", "-m", "644",
+                "{{temp}}/app.lidnight.reset-sleep.plist",
+                "/Library/LaunchDaemons/app.lidnight.reset-sleep.plist"
+              ],
+              sudo: true
+        end
+        run "/usr/bin/install",
+            args: [
+              "-o", "root", "-g", "wheel", "-m", "440",
+              "{{temp}}/sudoers.lidnight", "/etc/sudoers.d/lidnight"
+            ],
+            sudo: true
+      end
+    end
+  end
+
+  uninstall_preflight_steps do
+    if_path_exists "/Library/PrivilegedHelperTools/lidnight-power" do
+      copy "/Library/PrivilegedHelperTools/lidnight-power", "{{temp}}/lidnight-power"
+    end
+    if_path_exists "/Library/PrivilegedHelperTools/lidnight-smc" do
+      copy "/Library/PrivilegedHelperTools/lidnight-smc", "{{temp}}/lidnight-smc"
+    end
+    if_path_exists "/Library/LaunchDaemons/app.lidnight.reset-sleep.plist" do
+      copy "/Library/LaunchDaemons/app.lidnight.reset-sleep.plist",
+           "{{temp}}/app.lidnight.reset-sleep.plist"
+    end
+    if_path_exists "/etc/sudoers.d/lidnight" do
+      run "/bin/cat",
+          args:        ["/etc/sudoers.d/lidnight"],
+          stdout_path: "{{temp}}/sudoers.lidnight",
+          sudo:        true
+    end
+  end
 
   uninstall launchctl: "app.lidnight.reset-sleep",
             quit:      "app.lidnight.Lidnight",
