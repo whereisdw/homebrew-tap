@@ -2,12 +2,12 @@
 # frozen_string_literal: true
 
 cask "lidnight" do
-  version "1.11.92"
-  sha256 "8096f59217156744b3f3486c27888fe9c61f15b0f14a3e7a9c6ffef7f9a0637d"
+  version "1.11.93"
+  sha256 "afd4550862b93221040a762e14f997e612e14ae9ee81fec80643dc08d8862db5"
 
   url "https://lidnight.app/download/Lidnight-#{version}.dmg"
   name "Lidnight"
-  desc "Keep a MacBook awake with the lid closed while AI agents work"
+  desc "Menu bar monitor for AI coding agents with lid-closed MacBook keep-awake"
   homepage "https://lidnight.app/"
 
   livecheck do
@@ -120,4 +120,10 @@ cask "lidnight" do
     "~/Library/HTTPStorages/app.lidnight.Lidnight",
     "~/Library/Preferences/app.lidnight.Lidnight.plist",
   ]
+
+  caveats <<~EOS
+    Monitoring AI sessions, limits, and Mac resources requires no admin password.
+    Closed-lid keep-awake (MacBook only) and fan control ask once for your admin password
+    to install a fixed-command helper, removable anytime in Settings > Power before uninstalling.
+  EOS
 end
