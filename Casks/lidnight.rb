@@ -2,8 +2,8 @@
 # frozen_string_literal: true
 
 cask "lidnight" do
-  version "1.11.94"
-  sha256 "6c45d154294867583a305c583c41ea761bedc0db882ca19b99a16d0257df0ab8"
+  version "1.11.97"
+  sha256 "b256840a0617555ef0ab6574fd534283b0ffa8f22392cd1059d9a5bc774ad4d2"
 
   url "https://lidnight.app/download/Lidnight-#{version}.dmg"
   name "Lidnight"
@@ -23,20 +23,21 @@ cask "lidnight" do
 
   app "Lidnight.app"
 
-  # FM-68: Homebrew runs `uninstall` during both `brew uninstall` and `brew upgrade`.
-  # Snapshot an already-installed privileged helper into Homebrew's per-operation private
-  # 0700 `{{temp}}` directory before `uninstall` removes it.
-  # - Plain `brew uninstall`: `uninstall` restores `pmset` and deletes helper/sudoers/plist,
-  #   `postflight_steps` does NOT run, and Homebrew deletes `{{temp}}`.
-  # - `brew upgrade` / `brew reinstall`: Homebrew shares `{{temp}}` into `postflight_steps`,
-  #   which restores the helper in the same `sudo` session after `visudo -cf` validation.
-  # - Fresh `brew install`: `{{temp}}` is empty, so all guarded `postflight_steps` are skipped.
-  # Canonical Homebrew Cask stanza order (`rubocops/cask/constants/stanza.rb`):
-  # `postflight_steps` -> `uninstall_preflight_steps` -> `uninstall` -> `zap`.
-  # Atomic all-or-nothing guard: restore ONLY when both `lidnight-power` and `sudoers.lidnight`
-  # exist in `{{temp}}` AND `visudo -cf` passes first (prevents half-restored state on hardened
-  # 0750 `/etc/sudoers.d` Macs; first upgrade from <=1.11.91 falls back to app AP-f 1-click notice).
-  # Requires Homebrew 7.0+ (Homebrew/brew#24295 cross-phase `{{temp}}`).
+  # Passwordless `brew upgrade` + FM-68 legacy migration bridge (first public release: 1.11.97;
+  # 1.11.95/1.11.96 were never published):
+  # - From 1.11.97 onward, `uninstall_preflight_steps` and `uninstall` NEVER invoke `sudo`
+  #   and NEVER delete the optional privileged helper, so `NONINTERACTIVE=1 brew upgrade`
+  #   completes without any admin password prompt and preserves all 4 helper files in place.
+  # - When `uninstall quit: "app.lidnight.Lidnight"` quits a running app, Lidnight's own
+  #   `applicationWillTerminate` calls the NOPASSWD `lidnight-power lid-off` helper safely.
+  # - Legacy bridge: Homebrew runs the *old* installed cask's `uninstall` during an upgrade.
+  #   Customers upgrading once from <=1.11.94 (which still snapshotted & deleted the helper
+  #   with `sudo`, so that one upgrade can still ask for the admin password) have `{{temp}}/lidnight-power` + `{{temp}}/sudoers.lidnight` populated by
+  #   the old cask; the guarded `postflight_steps` block below restores them in that same
+  #   session. On 1.11.97 -> later upgrades and fresh installs, those temp files do not exist so
+  #   zero `sudo` commands execute.
+  # - Full helper removal (requiring `sudo`) lives in `zap` (`brew uninstall --zap lidnight`)
+  #   or inside the app (Settings > Power > Permissions > Remove).
   postflight_steps do
     if_path_exists "lidnight-power", base: :temp do
       if_path_exists "sudoers.lidnight", base: :temp do
@@ -77,53 +78,47 @@ cask "lidnight" do
             sudo: true
       end
     end
+    # P1(1.11.95): 업그레이드 직전 Lidnight 가 실행 중이었다면(was-running) 새 버전 설치 뒤 바로 다시 실행(비-sudo).
+    # 신규 brew install 에는 was-running 이 없어 자동으로 창을 띄우지 않는다.
+    if_path_exists "was-running", base: :temp do
+      run "/usr/bin/open",
+          args: ["-a", "/Applications/Lidnight.app"]
+    end
   end
 
   uninstall_preflight_steps do
-    if_path_exists "/Library/PrivilegedHelperTools/lidnight-power" do
-      copy "/Library/PrivilegedHelperTools/lidnight-power", "{{temp}}/lidnight-power"
-    end
-    if_path_exists "/Library/PrivilegedHelperTools/lidnight-smc" do
-      copy "/Library/PrivilegedHelperTools/lidnight-smc", "{{temp}}/lidnight-smc"
-    end
-    if_path_exists "/Library/LaunchDaemons/app.lidnight.reset-sleep.plist" do
-      copy "/Library/LaunchDaemons/app.lidnight.reset-sleep.plist",
-           "{{temp}}/app.lidnight.reset-sleep.plist"
-    end
-    if_path_exists "/etc/sudoers.d/lidnight" do
-      run "/bin/cat",
-          args:        ["/etc/sudoers.d/lidnight"],
-          stdout_path: "{{temp}}/sudoers.lidnight",
-          sudo:        true
-    end
+    run "/bin/sh",
+        args: ["-c", 'if /usr/bin/pgrep -x Lidnight >/dev/null 2>&1; then : > "$1"; fi', "_", "{{temp}}/was-running"]
   end
 
-  uninstall launchctl: "app.lidnight.reset-sleep",
-            quit:      "app.lidnight.Lidnight",
-            script:    {
-              executable: "/usr/bin/pmset",
-              args:       ["-a", "disablesleep", "0"],
-              sudo:       true,
-            },
-            delete:    [
-              "/etc/sudoers.d/lidnight",
-              "/Library/LaunchDaemons/app.lidnight.reset-sleep.plist",
-              "/Library/PrivilegedHelperTools/lidnight-power",
-              "/Library/PrivilegedHelperTools/lidnight-smc",
-            ]
+  uninstall quit: "app.lidnight.Lidnight"
 
-  zap trash: [
-    "~/.lidnight",
-    "~/.local/bin/lidnight",
-    "~/Library/Application Support/Lidnight",
-    "~/Library/Caches/app.lidnight.Lidnight",
-    "~/Library/HTTPStorages/app.lidnight.Lidnight",
-    "~/Library/Preferences/app.lidnight.Lidnight.plist",
-  ]
+  zap launchctl: "app.lidnight.reset-sleep",
+      script:    {
+        executable: "/usr/bin/pmset",
+        args:       ["-a", "disablesleep", "0"],
+        sudo:       true,
+      },
+      delete:    [
+        "/etc/sudoers.d/lidnight",
+        "/Library/LaunchDaemons/app.lidnight.reset-sleep.plist",
+        "/Library/PrivilegedHelperTools/lidnight-power",
+        "/Library/PrivilegedHelperTools/lidnight-smc",
+      ],
+      trash:     [
+        "~/.lidnight",
+        "~/.local/bin/lidnight",
+        "~/Library/Application Support/Lidnight",
+        "~/Library/Caches/app.lidnight.Lidnight",
+        "~/Library/HTTPStorages/app.lidnight.Lidnight",
+        "~/Library/Preferences/app.lidnight.Lidnight.plist",
+      ]
 
   caveats <<~EOS
+    Start Lidnight now: open -a Lidnight
     Monitoring AI sessions, limits, and Mac resources requires no admin password.
-    Closed-lid keep-awake (MacBook only) and fan control ask once for your admin password
-    to install a fixed-command helper, removable anytime in Settings > Power before uninstalling.
+    Once 1.11.97 or later is installed, later `brew upgrade --cask lidnight` runs complete
+    without an admin password and preserve any installed closed-lid/fan helper.
+    Remove the optional helper anytime in Settings > Power > Permissions > Remove, or with `brew uninstall --zap lidnight`.
   EOS
 end
