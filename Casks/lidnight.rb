@@ -2,8 +2,8 @@
 # frozen_string_literal: true
 
 cask "lidnight" do
-  version "1.11.113"
-  sha256 "0b7540677b96ce759b4ffea546490dd6ec27907a59072f0e9ced9afa175811f0"
+  version "1.11.114"
+  sha256 "c8d67c8bc3e9a6667286e01e8f081c871d7040a23160294449e16a4b61aeb0df"
 
   url "https://lidnight.app/download/Lidnight-#{version}.dmg"
   name "Lidnight"
